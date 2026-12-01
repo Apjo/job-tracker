@@ -17,6 +17,6 @@ def get_order_clause(model, sort_by: str, direction: str = "desc"):
     everything else before the asc/desc clause is built.
     """
     column = getattr(model, sort_by)
-    if sort_by in DATE_FIELDS:
-        direction = _flip(direction)
+    # if sort_by in DATE_FIELDS:
+    #     direction = _flip(direction)
     return column.asc() if direction == "asc" else column.desc()
