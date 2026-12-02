@@ -7,13 +7,15 @@ export default function Applications() {
   const [applications, setApplications] = useState([]);
   const [status, setStatus] = useState("");
   const [direction, setDirection] = useState("desc");
+  const [includeArchived, setIncludeArchived] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     const params = { sort_by: "applied_date", direction };
     if (status) params.status = status;
+    if (includeArchived) params.include_archived = true;
     api.getApplications(params).then(setApplications).catch((e) => setError(e.message));
-  }, [status, direction]);
+  }, [status, direction, includeArchived]);
 
   return (
     <div>
@@ -23,6 +25,8 @@ export default function Applications() {
         onStatusChange={setStatus}
         direction={direction}
         onDirectionChange={setDirection}
+        includeArchived={includeArchived}
+        onIncludeArchivedChange={setIncludeArchived}
       />
       {error && <p>Error: {error}</p>}
       {applications.map((a) => (

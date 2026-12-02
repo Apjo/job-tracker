@@ -30,16 +30,24 @@ export default function Dashboard() {
         ))}
       </div>
 
-      <h3>Most recent activity</h3>
-      {stats.most_recent_activity ? (
-        <div className="card">
-          <Link to={`/applications/${stats.most_recent_activity.id}`}>
-            {stats.most_recent_activity.company.name} — {stats.most_recent_activity.role}
-          </Link>
-          <div>updated {stats.most_recent_activity.last_update_date}</div>
-        </div>
+      <h3>Activity from the last 30 days</h3>
+      {stats.recent_activity?.length ? (
+        stats.recent_activity.map((activity) => (
+          <div className="card" key={activity.id}>
+            <Link to={`/applications/${activity.application.id}`}>
+              {activity.application.company.name} — {activity.application.role}
+            </Link>
+            <div>
+              {activity.activity_type === "CREATED" && "Created"}
+              {activity.activity_type === "UPDATED" && "Updated"}
+              {activity.activity_type === "ARCHIVED" && "Archived"}
+              {activity.activity_type === "UNARCHIVED" && "Unarchived"}
+              {` · ${activity.activity_date}`}
+            </div>
+          </div>
+        ))
       ) : (
-        <p>No applications yet.</p>
+        <p>No activity in the last 30 days.</p>
       )}
     </div>
   );

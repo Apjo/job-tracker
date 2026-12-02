@@ -1,9 +1,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .database import Base, engine
+from .database import Base, engine, ensure_archived_column
 from .routers import applications, companies, stats
 
+ensure_archived_column()
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Job Application Tracker")

@@ -1,7 +1,7 @@
 import enum
 from datetime import date
 
-from sqlalchemy import Column, Integer, String, Date, ForeignKey, Enum, Text
+from sqlalchemy import Boolean, Column, Integer, String, Date, ForeignKey, Enum, Text
 from sqlalchemy.orm import relationship
 
 from .database import Base
@@ -38,5 +38,18 @@ class Application(Base):
     applied_date = Column(Date, default=date.today)
     last_update_date = Column(Date, default=date.today)
     notes = Column(Text, nullable=True)
+    archived = Column(Boolean, nullable=False, default=False, server_default="0")
 
     company = relationship("Company", back_populates="applications")
+    activities = relationship("Activity", back_populates="application", cascade="all, delete-orphan")
+
+
+class Activity(Base):
+    __tablename__ = "activities"
+
+    id = Column(Integer, primary_key=True, index=True)
+    application_id = Column(Integer, ForeignKey("applications.id"), nullable=False)
+    activity_type = Column(String, nullable=False)
+    activity_date = Column(Date, nullable=False, default=date.today)
+
+    application = relationship("Application", back_populates="activities")

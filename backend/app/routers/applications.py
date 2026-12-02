@@ -12,9 +12,16 @@ def list_applications(
     status: str | None = None,
     sort_by: str = "applied_date",
     direction: str = "desc",
+    include_archived: bool = False,
     db: Session = Depends(get_db),
 ):
-    return crud.get_applications(db, status=status, sort_by=sort_by, direction=direction)
+    return crud.get_applications(
+        db,
+        status=status,
+        sort_by=sort_by,
+        direction=direction,
+        include_archived=include_archived,
+    )
 
 
 @router.post("/", response_model=schemas.ApplicationOut)

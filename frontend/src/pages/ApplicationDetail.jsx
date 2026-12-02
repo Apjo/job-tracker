@@ -20,6 +20,13 @@ export default function ApplicationDetail() {
     setApplication(updated);
   };
 
+  const handleArchiveToggle = async () => {
+    const updated = await api.updateApplication(id, {
+      archived: !application.archived,
+    });
+    setApplication(updated);
+  };
+
   const handleDelete = async () => {
     await api.deleteApplication(id);
     navigate("/applications");
@@ -47,6 +54,9 @@ export default function ApplicationDetail() {
       <p>Applied: {application.applied_date}</p>
       <p>Last updated: {application.last_update_date}</p>
       <p>Notes: {application.notes || "—"}</p>
+      <button onClick={handleArchiveToggle}>
+        {application.archived ? "Unarchive" : "Archive"}
+      </button>
       <button onClick={handleDelete}>Delete</button>
     </div>
   );

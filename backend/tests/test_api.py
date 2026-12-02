@@ -156,6 +156,9 @@ def test_stats_happy_path_empty_database(client):
         "total": 0,
         "by_status": {},
         "most_recent_activity": None,
+        "activity_type": None,
+        "activity_date": None,
+        "recent_activity": [],
     }
 
 
@@ -238,3 +241,130 @@ def test_applications_desc_should_return_newest_applied_date_first(client):
         f"{applications[0]['id']} ({applications[0]['role']}). "
         f"Oldest ID was {older['id']}."
     )
+
+
+def test_archived_application_is_hidden_and_can_be_restored(client):
+    company = client.post("/companies/", json={"name": "Example Inc"}).json()
+    created = client.post(
+        "/applications/",
+        json={
+            "role": "Backend Engineer",
+            "applied_date": "2026-12-01",
+            "company_id": company["id"],
+        },
+    ).json()
+
+    assert created["archived"] is False
+
+    archived = client.patch(
+        f"/applications/{created['id']}", json={"archived": True}
+    )
+    assert archived.status_code == 200
+    assert archived.json()["archived"] is True
+    assert client.get("/applications/").json() == []
+
+    included = client.get("/applications/?include_archived=true")
+    assert [item["id"] for item in included.json()] == [created["id"]]
+
+    unarchived = client.patch(
+        f"/applications/{created['id']}", json={"archived": False}
+    )
+    assert unarchived.status_code == 200
+    assert unarchived.json()["archived"] is False
+    assert [item["id"] for item in client.get("/applications/").json()] == [
+        created["id"]
+    ]
+
+
+def test_archived_applications_are_included_in_stats(client):
+    company = client.post("/companies/", json={"name": "Example Inc"}).json()
+    created = client.post(
+        "/applications/",
+        json={
+            "role": "Backend Engineer",
+            "applied_date": "2026-12-01",
+            "company_id": company["id"],
+        },
+    ).json()
+    archived_response = client.patch(
+        f"/applications/{created['id']}", json={"archived": True}
+    )
+    assert archived_response.json()["archived"] is True
+
+    stats = client.get("/stats/").json()
+
+    assert stats["total"] == 1
+    assert stats["by_status"] == {"APPLIED": 1}
+
+
+def test_dashboard_most_recent_activity_includes_archived_applications(client):
+    company = client.post("/companies/", json={"name": "Example Inc"}).json()
+    created = client.post(
+        "/applications/",
+        json={
+            "role": "Archived Engineer",
+            "applied_date": "2026-12-01",
+            "company_id": company["id"],
+        },
+    ).json()
+
+    archived = client.patch(
+        f"/applications/{created['id']}", json={"archived": True}
+    )
+    assert archived.status_code == 200
+
+    stats = client.get("/stats/").json()
+
+    assert stats["most_recent_activity"] is not None
+    assert stats["most_recent_activity"]["id"] == created["id"]
+
+
+def test_dashboard_most_recent_activity_reports_archive_type(client):
+    company = client.post("/companies/", json={"name": "Example Inc"}).json()
+    created = client.post(
+        "/applications/",
+        json={
+            "role": "Archived Engineer",
+            "applied_date": "2026-12-01",
+            "company_id": company["id"],
+        },
+    ).json()
+
+    client.patch(f"/applications/{created['id']}", json={"archived": True})
+    stats = client.get("/stats/").json()
+
+    assert stats["most_recent_activity"] is not None
+    assert stats["most_recent_activity"]["id"] == created["id"]
+    assert stats["activity_type"] == "ARCHIVED"
+    assert stats["activity_date"] is not None
+
+
+def test_dashboard_recent_activity_feed_is_sorted_newest_first(client):
+    company = client.post("/companies/", json={"name": "Example Inc"}).json()
+    first = client.post(
+        "/applications/",
+        json={
+            "role": "First Engineer",
+            "applied_date": "2026-12-01",
+            "company_id": company["id"],
+        },
+    ).json()
+    second = client.post(
+        "/applications/",
+        json={
+            "role": "Second Engineer",
+            "applied_date": "2026-12-02",
+            "company_id": company["id"],
+        },
+    ).json()
+
+    client.patch(f"/applications/{first['id']}", json={"archived": True})
+
+    stats = client.get("/stats/").json()
+
+    assert [item["activity_type"] for item in stats["recent_activity"][:2]] == [
+        "ARCHIVED",
+        "CREATED",
+    ]
+    assert stats["recent_activity"][0]["application"]["id"] == first["id"]
+    assert stats["recent_activity"][1]["application"]["id"] == second["id"]
